@@ -14,7 +14,7 @@ const m=document.querySelector('main'),art=document.querySelector('template').in
 let saved={},i,a,b,invited=null
 try{for(const [key,v] of Object.entries(JSON.parse(localStorage.rankGak||'{}'))) if(data[key]?.[3] && validBallot(v,data[key][3].length)) saved[Number(key)]=v}catch{}
 function home(cat='전체'){
-m.innerHTML=art+'<h2>주제 둘러보기</h2><div class=tabs>'+['전체','음식','직장','생활','취향'].map(x=>'<button class="pill '+(cat===x?'on':'')+'" onclick="home(\''+x+'\')">'+x+'</button>').join('')+'</div><div class=grid>'+data.map((d,j)=>!j||cat!=='전체'&&cat!==d[0]?'':'<article><button onclick="start('+j+')"><div class=art style="background:'+['','#ffac88','#a3e8c1','#94ccff','#ffd68a','#ffb1cc','#c0aeff'][1+(j-1)%6]+'"><span>'+d[1]+'</span></div><div class=info><small>'+d[0]+(saved[j]?' · 참여 완료':'')+'</small>'+d[2]+'</div></button></article>').join('')+'</div>'
+m.innerHTML=desk()+art+'<h2>주제 둘러보기</h2><div class=tabs>'+['전체','음식','직장','생활','취향','대학'].map(x=>'<button class="pill '+(cat===x?'on':'')+'" onclick="home(\''+x+'\')">'+x+'</button>').join('')+'</div><div class=grid>'+data.map((d,j)=>!j||cat!=='전체'&&cat!==d[0]?'':'<article><button onclick="start('+j+')"><div class=art style="background:'+['','#ffac88','#a3e8c1','#94ccff','#ffd68a','#ffb1cc','#c0aeff'][1+(j-1)%6]+'"><span>'+d[1]+'</span></div><div class=info><small>'+d[0]+(saved[j]?' · 참여 완료':'')+'</small>'+d[2]+'</div></button></article>').join('')+'</div>'
 document.querySelector('#noodles').innerHTML=[175,192,209,226].map(x=>[17,11].map(w=>'<path d="M'+x+' 56q-12 20 0 37t0 35t-9 33" stroke="'+(w===17?'#191720':'#ffdc56')+'" stroke-width="'+w+'"/>').join('')).join('')
 }
 function panel(html){m.innerHTML='<section class=panel><div class=row><button onclick="home()">주제 목록</button><small>순위각</small></div>'+html+'</section>';scrollTo(0,0)}
@@ -34,7 +34,6 @@ panel('<h2>'+d[2]+'</h2>'+(b?'<div class=note><b>TOP 3 중 '+same+'개 일치 ·
 async function copyResult(el){let d=data[i],t=[d[2],...a.map((k,j)=>(j+1)+'위 '+d[3][k]+(b?' / 친구 '+d[3][b[j]]:'')),b?d[4]:'너의 TOP 3는? 후보는 '+d[3].join(', ')].join('\n');return copyText(el,t)}
 async function copyText(el,t){try{await navigator.clipboard.writeText(t);el.textContent='복사했어!'}catch{let x=document.createElement('textarea');x.value=t;el.replaceWith(x);x.select()}}
 function historyView(){invited=null;panel('<h2>내 순위</h2><p>이 브라우저에서 고른 주제별 마지막 순위야.</p>'+(Object.keys(saved).map(j=>'<button class=opt onclick="i='+j+';a=saved[i].slice();b=null;result()">'+data[j][1]+' '+data[j][2]+'</button>').join('')||'<button class=cta onclick="home()">첫 순위 만들기</button>'))}
-home()
 function code(){return 'R1-'+i+'-'+a.join('')}
 function join(){
   panel('<h2>친구와 비교하기</h2><form><label for="code">친구가 보낸 순위 코드</label><input id="code" autocomplete="off" maxlength="18" required><p role="alert"></p><button class=cta>내 TOP 3 고르기</button></form>')
