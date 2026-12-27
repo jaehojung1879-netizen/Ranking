@@ -26,6 +26,15 @@ const charts = [
     url:'https://www.veritas-a.com/news/articleView.html?idxno=551920',
     rows:[['홍익대',441.8334],['건국대',437.4146],['동국대',422.9004],['숭실대',420.4114],['세종대',419.6119],['국민대',418.8462]],
     question:'등록금 차이보다 통학 시간 차이가 더 클까?', next:10
+  },
+  {
+    label:'실거래', title:'강남·송파·강동, 84㎡ 한 채 차이는?', period:'2025.09 계약',
+    scope:'서울 3개 구 전용 84㎡ 이상 85㎡ 미만 매매 중위가',
+    hint:'해제 표시 거래 제외. 단지·층·준공연도 구성이 달라. 현재 호가가 아닌 과거 한 달 거래 기준이야.',
+    source:'국토교통부 아파트 매매 실거래가 상세 자료',
+    url:'https://www.data.go.kr/data/15126468/openapi.do',
+    rows:[['강남구', 229000.0, 35], ['송파구', 182000.0, 121], ['강동구', 155000.0, 298]],
+    question:'같은 면적이라면 어느 동네까지 가격 차이를 감수할래?', next:3
   }
 ]
 data.push(['대학','🎓','합격한 두 학교, 최종 선택 기준은?',['전공','장학금','통학 시간','학교 인지도','취업 지원','캠퍼스 분위기'],'전액 장학금이 걸려도 1위는 그대로야?'])
@@ -46,13 +55,28 @@ function showChart(j,pick){
     '강남 1평 ≈ 강동 '+(first/c.rows.at(-1)[1]).toFixed(2)+'평',
     '전국 평균 4,332만 원보다 인천 동구가 '+(first-4332).toLocaleString('ko-KR')+'만 원 높았어.',
     '첫 학기 차이가 8학기 내내 같다면 홍익대와 국민대의 차이는 약 '+Math.round((first-c.rows.at(-1)[1])*8)+'만 원.'
+    , '1위와 3위의 중위가 차이는 '+money(first-c.rows.at(-1)[1])+'.'
   ][j]
   panel('<small>'+c.period+' · '+c.label+'</small><h2>'+c.scope+'</h2><div class=note>'+(answer?'<b>'+answer+'</b><br>':'')+fact+'</div>'+
-    c.rows.map(([name,v],k)=>'<div class="bar '+(pick===k?'picked':'')+'"><div class=row><b>'+(k+1)+'　'+name+'</b><span>'+(j===2?Math.round(v*10000).toLocaleString('ko-KR')+'원':v.toLocaleString('ko-KR')+'만 원')+'</span></div><div style="width:'+100*v/first+'%"></div></div>').join('')+
-    '<p>'+c.hint+'</p><a target="_blank" rel="noopener noreferrer" href="'+c.url+'">'+c.source+'</a><p>'+c.question+'</p><button class=opt onclick="copyText(this,chartText('+j+'))">순위와 질문 복사</button><button class=cta onclick="start('+c.next+')">'+data[c.next][2]+'</button><button class=opt onclick="reveal('+((j+1)%charts.length)+')">다음 순위 맞히기</button>')
+    c.rows.map(([name,v],k)=>'<div class="bar '+(pick===k?'picked':'')+'"><div class=row><b>'+(k+1)+'　'+name+(j===3?' · '+c.rows[k][2]+'건':'')+'</b><span>'+(j===3?money(v):j===2?Math.round(v*10000).toLocaleString('ko-KR')+'원':v.toLocaleString('ko-KR')+'만 원')+'</span></div><div style="width:'+100*v/first+'%"></div></div>').join('')+
+    (j===3?budgetBox():'')+'<p>'+c.hint+'</p><a target="_blank" rel="noopener noreferrer" href="'+c.url+'">'+c.source+'</a><p>'+c.question+'</p><button class=opt onclick="copyText(this,chartText('+j+'))">순위와 질문 복사</button><button class=cta onclick="start('+c.next+')">'+data[c.next][2]+'</button><button class=opt onclick="reveal('+((j+1)%charts.length)+')">다음 순위 맞히기</button>')
 }
 function chartText(j){
   const c=charts[j]
   return [c.period+' '+c.scope,...c.rows.slice(0,3).map(([n,v],k)=>(k+1)+'위 '+n+' '+(j===2?Math.round(v*10000)+'원':v+'만 원')),c.question,c.url].join('\n')
 }
 home()
+
+function money(v){
+  return (Math.floor(v/10000)+'억 '+(v%10000?(v%10000).toLocaleString('ko-KR')+'만 ':'')+'원').replace(/^0억 /,'')
+}
+function differences(x){
+  return charts[3].rows.map(([name,v])=>name+' · '+(x===v?'중위가와 같음':money(Math.abs(v-x))+(v>x?' 부족':' 여유'))).join('<br>')
+}
+function budgetBox(){
+  return '<div class=note><label>내 예산과 중위가 비교 <b id="amount">15억 원</b><input type="range" min="5" max="65" step="0.5" value="15" oninput="adjust(this.value)"></label><div id="diff">'+differences(150000)+'</div></div>'
+}
+function adjust(x){
+  document.querySelector('#amount').textContent=money(x*10000)
+  document.querySelector('#diff').innerHTML=differences(x*10000)
+}
