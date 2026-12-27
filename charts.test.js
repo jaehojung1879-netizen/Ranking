@@ -21,5 +21,6 @@ test('공개 통계와 주관식 선택 분리, 전체 순위와 선택 경로',
     showChart(0);assert.match(m.innerHTML,/1.99평/)
     showChart(1);assert.match(m.innerHTML,/2,682/)
     showChart(2);assert.match(m.innerHTML,/184만/)
+    showChart(3);assert.match(m.innerHTML,/7억 4,000만 원/);assert.match(m.innerHTML,/298건/);assert.match(differences(155000),/강동구 · 중위가와 같음/);assert.equal(money(200000),"20억 원")
   `,run)
 })
