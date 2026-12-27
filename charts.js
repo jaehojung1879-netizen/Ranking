@@ -1,0 +1,58 @@
+// Figures in 만원. Each list has its own population and reference period.
+const charts = [
+  {
+    label:'집값', title:'강남 한 평 값이면 강동 몇 평?', period:'2025.12',
+    scope:'서울 아파트 3.3㎡당 평균 매매가격 상위 9개 구',
+    hint:'KB 시세 기준. 거래 가격이나 개별 단지의 호가와는 달라.',
+    source:'KB부동산 월간 주택가격 동향 · 매일경제 보도',
+    url:'https://academy.mk.co.kr/news/view.php?no=12655&year=2026',
+    rows:[['강남구',12286.6],['서초구',11176.1],['송파구',9039],['용산구',8476.3],['성동구',7259.8],['마포구',6750],['양천구',6608.2],['광진구',6542.4],['강동구',6187.7]],
+    question:'같은 돈이면 강남 소형 vs 강동 대형, 어디 살래?', next:3
+  },
+  {
+    label:'연봉', title:'평균 급여 1위, 서울 밖 어디였을까?', period:'2023년 귀속',
+    scope:'전국 시군구 원천징수지별 연말정산 평균 총급여 TOP 3',
+    hint:'원천징수 회사 기준이야. 본사에 지점 직원이 합산될 수 있어. 주민 소득이나 계약 연봉 순위와는 달라.',
+    source:'국세청 국세통계 · 조세플러스 보도',
+    url:'https://joseplus.com/article/1065611147812662',
+    rows:[['인천 동구',7014],['울산 북구',6458],['경기 이천시',6324]],
+    question:'연봉이 올라도 출퇴근이 왕복 두 시간 늘면 갈래?', next:2
+  },
+  {
+    label:'대학', title:'건동홍·국숭세, 등록금도 이 순서일까?', period:'2025학년도',
+    scope:'선정한 서울 6개 대학의 한 학기 평균 등록금',
+    hint:'본교 기준. 학과 구성에 따라 평균이 달라져. 장학금을 빼기 전 금액이며 전국 순위가 아니야.',
+    source:'대학알리미 공시 · 베리타스알파 분석',
+    url:'https://www.veritas-a.com/news/articleView.html?idxno=551920',
+    rows:[['홍익대',441.8334],['건국대',437.4146],['동국대',422.9004],['숭실대',420.4114],['세종대',419.6119],['국민대',418.8462]],
+    question:'등록금 차이보다 통학 시간 차이가 더 클까?', next:10
+  }
+]
+data.push(['대학','🎓','합격한 두 학교, 최종 선택 기준은?',['전공','장학금','통학 시간','학교 인지도','취업 지원','캠퍼스 분위기'],'전액 장학금이 걸려도 1위는 그대로야?'])
+function desk(){
+  return '<section class="desk"><h1>숫자로 보는 순위</h1><div class="stories">'+charts.map((c,j)=>
+    '<button onclick="reveal('+j+')" class="story"><small>'+c.label+'　'+c.period+'</small><strong>'+c.title+'</strong><span>'+c.scope+'</span><b>1위 맞혀보기</b></button>'
+  ).join('')+'</div></section>'
+}
+function reveal(j){
+  const c=charts[j]
+  const options=c.rows.map((r,k)=>k).sort(()=>0.5-Math.random())
+  panel('<small>'+c.label+' · '+c.period+'</small><h2>'+c.title+'</h2><p>'+c.scope+'</p>어디가 1위일까?'+options.map(k=>'<button class=opt onclick="showChart('+j+','+k+')">'+c.rows[k][0]+'</button>').join('')+'<button class=cta onclick="showChart('+j+')">바로 순위 보기</button>')
+}
+function showChart(j,pick){
+  const c=charts[j], first=c.rows[0][1]
+  const answer=pick===undefined?'':pick===0?'정답! '+c.rows[0][0]+' 1위':c.rows[pick][0]+' · '+(pick+1)+'위'
+  const fact=[
+    '강남 1평 ≈ 강동 '+(first/c.rows.at(-1)[1]).toFixed(2)+'평',
+    '전국 평균 4,332만 원보다 인천 동구가 '+(first-4332).toLocaleString('ko-KR')+'만 원 높았어.',
+    '첫 학기 차이가 8학기 내내 같다면 홍익대와 국민대의 차이는 약 '+Math.round((first-c.rows.at(-1)[1])*8)+'만 원.'
+  ][j]
+  panel('<small>'+c.period+' · '+c.label+'</small><h2>'+c.scope+'</h2><div class=note>'+(answer?'<b>'+answer+'</b><br>':'')+fact+'</div>'+
+    c.rows.map(([name,v],k)=>'<div class="bar '+(pick===k?'picked':'')+'"><div class=row><b>'+(k+1)+'　'+name+'</b><span>'+(j===2?Math.round(v*10000).toLocaleString('ko-KR')+'원':v.toLocaleString('ko-KR')+'만 원')+'</span></div><div style="width:'+100*v/first+'%"></div></div>').join('')+
+    '<p>'+c.hint+'</p><a target="_blank" rel="noopener noreferrer" href="'+c.url+'">'+c.source+'</a><p>'+c.question+'</p><button class=opt onclick="copyText(this,chartText('+j+'))">순위와 질문 복사</button><button class=cta onclick="start('+c.next+')">'+data[c.next][2]+'</button><button class=opt onclick="reveal('+((j+1)%charts.length)+')">다음 순위 맞히기</button>')
+}
+function chartText(j){
+  const c=charts[j]
+  return [c.period+' '+c.scope,...c.rows.slice(0,3).map(([n,v],k)=>(k+1)+'위 '+n+' '+(j===2?Math.round(v*10000)+'원':v+'만 원')),c.question,c.url].join('\n')
+}
+home()
