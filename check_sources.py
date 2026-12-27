@@ -21,6 +21,10 @@ def dart(key):
         crtfc_key=key,corp_code='00126380',bsns_year='2025',reprt_code='11011'))
     rows=obj.get('list',[])
     count=sum(bool(re.search('[0-9]',str(r.get('jan_salary_am')))) for r in rows if r.get('corp_code')=='00126380')
+    for row in rows:
+        values=[str(row.get(k,'')).replace(',','').strip() for k in ('sm','jan_salary_am','fyer_salary_totamt','rcept_no')]
+        if all(re.fullmatch('[0-9]{1,17}',v) for v in values):
+            print('CHECK STAFF', *values)
     return obj.get('status')=='000' and count>0, 'status='+status(obj.get('status'))+' salary_rows='+str(count)
 
 def kosis(key):
@@ -30,12 +34,13 @@ def kosis(key):
     count=sum(bool(row.get('LIST_ID') or row.get('TBL_ID')) for row in obj)
     return count>0,'catalog_entries='+str(count)
 
-def housing(key,code):
+def housing(key,code,detail=False):
     prices=[]
     total=None
     count=0
     for page in range(1,21):
-        raw=read('https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',
+        svc='RTMSDataSvcAptTrade'+('Dev' if detail else '')
+        raw=read('https://apis.data.go.kr/1613000/'+svc+'/get'+svc,
             serviceKey=key,LAWD_CD=code,DEAL_YMD='202509',numOfRows=1000,pageNo=page)
         root=ET.fromstring(raw)
         rc=root.findtext('.//resultCode') or root.findtext('.//returnReasonCode')
@@ -61,14 +66,25 @@ def run(name,fn,label):
     ok=False
     try:
         ok,msg=fn(key) if key else (False,'missing-secret')
-    except HTTPError as e: msg='HTTP '+status(e.code)
+    except HTTPError as e:
+        msg='HTTP '+status(e.code)
+        body=e.read(4096).decode('utf8','ignore').upper()
+        for reason in ('SERVICE_ACCESS_DENIED','SERVICE_KEY_IS_NOT_REGISTERED','UNREGISTERED_IP','LIMITED_NUMBER','FORBIDDEN','NOT REGISTERED','ACCESS DENIED'):
+            if reason in body:
+                msg+=' '+reason
+                break
     except Exception as e: msg=type(e).__name__
     print('CHECK',label,'PASS' if ok else 'FAIL',msg,flush=True)
     return ok
 
 if __name__=='__main__':
     checks=[run('DART',dart,'DART'),run('KOSIS',kosis,'KOSIS')]
+    detail=False
     for code in ['11740','11710','11680']:
-        checks.append(run('DATA_GO',lambda key:housing(key,code),'APT-'+code))
+        ok=run('DATA_GO',lambda key:housing(key,code,detail),'APT-'+code)
+        if not ok and code=='11740':
+            detail=True
+            ok=run('DATA_GO',lambda key:housing(key,code,True),'DETAIL-'+code)
+        checks.append(ok)
         if not checks[-1]: break
     sys.exit(0 if all(checks) else 1)
