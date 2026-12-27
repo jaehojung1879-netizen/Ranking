@@ -79,12 +79,13 @@ def run(name,fn,label):
 
 if __name__=='__main__':
     checks=[run('DART',dart,'DART'),run('KOSIS',kosis,'KOSIS')]
-    detail=False
+    detail=True
     for code in ['11740','11710','11680']:
-        ok=run('DATA_GO',lambda key:housing(key,code,detail),'APT-'+code)
-        if not ok and code=='11740':
-            detail=True
-            ok=run('DATA_GO',lambda key:housing(key,code,True),'DETAIL-'+code)
+        ok=run("DATA_GO",lambda key:housing(key,code,detail),"DETAIL-"+code)
+        if not ok:
+            import time
+            time.sleep(3)
+            ok=run("DATA_GO",lambda key:housing(key,code,True),"RETRY-"+code)
+            if not ok: ok=run("DATA_GO",lambda key:housing(key,code),"APT-"+code)
         checks.append(ok)
-        if not checks[-1]: break
     sys.exit(0 if all(checks) else 1)
