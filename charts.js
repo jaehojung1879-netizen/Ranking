@@ -38,8 +38,64 @@ const charts = [
   }
 ]
 data.push(['대학','🎓','합격한 두 학교, 최종 선택 기준은?',['전공','장학금','통학 시간','학교 인지도','취업 지원','캠퍼스 분위기'],'전액 장학금이 걸려도 1위는 그대로야?'])
+// Source keys are academic years. Values count entrants by undergraduate school.
+const lawSources = {
+  2025:'https://www.lec.co.kr/news/articleView.html?idxno=749795',
+  2026:'https://www.lec.co.kr/news/articleView.html?idxno=752189'
+}
+const lawSchools = [
+  ['서울대',455,451], ['고려대',395,436], ['연세대',340,317],
+  ['성균관대',149,172], ['이화여대',94,86], ['한양대',80,84], ['경찰대',91,80]
+].map(([name,before,now])=>({name,before,now,change:now-before}))
+const lawModes = {now:'2026 인원',change:'전년 대비 증감',before:'2025 인원'}
+function lawRows(mode){
+  return [...lawSchools].sort((x,y)=>y[mode]-x[mode])
+}
+function lawFeature(){
+  return `<button class="story" style="width:100%;margin-bottom:14px;background:#e6dfff" onclick="lawQuiz()">
+    <small>대학 · 2025–2026학년도 · 법률저널 집계</small>
+    <strong>로스쿨 입학생, 가장 많이 늘어난 출신 대학은?</strong>
+    <span>학부 7개교 비교　·　1위 맞히기</span></button>`
+}
+function lawQuiz(){
+  const options=lawSchools.map((r,k)=>({name:r.name,k})).sort((a,b)=>a.name.localeCompare(b.name,'ko'))
+  panel(`<small>전국 25개 로스쿨 · 학부 7개교 비교</small>
+    <h2>2025년에서 2026년, 어느 학교 출신이 가장 많이 늘었을까?</h2>
+    <p>입학생 수의 증가 폭을 인원으로 비교해.</p>
+    ${options.map(r=>`<button class=opt onclick="lawResult('change',${r.k})">${r.name}</button>`).join('')}
+    <button class=cta onclick="lawResult()">바로 비교하기</button>`)
+}
+function signed(n){return (n>0?'+':'')+n+'명'}
+function lawGap(a,b){
+  const [x,y]=[lawSchools[a],lawSchools[b]]
+  if(x===y)return '다른 학교를 골라 봐.'
+  const gap=k=>Math.abs(x[k]-y[k])
+  const lead=k=>x[k]===y[k]?'동수':(x[k]>y[k]?x:y).name+' '+gap(k)+'명 우위'
+  return '2025　'+lead('before')+'<br>2026　'+lead('now')
+}
+function lawResult(mode='now',pick=-1,a=0,b=1){
+  const rows=lawRows(mode), best=lawRows('change')[0], chosen=lawSchools[pick]
+  const max=Math.max(...rows.map(r=>Math.abs(r[mode])))
+  const select=(id,selected)=>`<select id="${id}" aria-label="${id==='left'?'첫 번째':'두 번째'} 학부" style="font:inherit;max-width:47%;padding:8px;border-radius:8px" onchange="document.querySelector('#gap').innerHTML=lawGap(document.querySelector('#left').value,document.querySelector('#right').value)">${lawSchools.map((r,k)=>`<option value="${k}" ${selected===k?'selected':''}>${r.name}</option>`).join('')}</select>`
+  panel(`<small>전국 25개 로스쿨 · 학부 7개교 비교</small><h2>로스쿨 입학생 출신 대학</h2>
+    <div class=note>${chosen?(chosen===best?'정답!':chosen.name+' 출신은 '+signed(chosen.change)+'.')+'<br>':''}
+    2026년 인원은 서울대가 451명으로 1위. 가장 많이 늘어난 곳은 ${best.name}로 ${signed(best.change)}.</div>
+    <div class=tabs>${Object.entries(lawModes).map(([k,label])=>`<button class="pill ${k===mode?'on':''}" aria-pressed="${k===mode}" onclick="lawResult('${k}',${pick},Number(document.querySelector('#left').value),Number(document.querySelector('#right').value))">${label}</button>`).join('')}</div>
+    ${rows.map((r,k)=>`<div class="bar ${chosen===r?'picked':''}"><div class=row><b>${k+1}　${r.name}</b><span>${mode==='change'?signed(r.change):r[mode]+'명'}</span></div>
+    <div style="width:${100*Math.abs(r[mode])/max}%;${r[mode]<0?'background:#83848b;margin-left:auto':''}"></div></div>`).join('')}
+    <div class=note><b>두 학교 간격은 얼마나 달라졌을까?</b><div class=row style="margin:12px 0">${select('left',a)} vs ${select('right',b)}</div><div id=gap aria-live=polite>${lawGap(a,b)}</div></div>
+    <p>학부 출신별 입학생 수야. 지원자 수와 학부 규모를 반영하지 않아 합격률로 해석할 수 없어.</p>
+    <small>법률저널 연도별 집계 · 출신 대학 분류가 바뀌면 증감도 달라질 수 있어.</small>
+    ${Object.entries(lawSources).map(([y,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${y}년 원문</a>`).join('　')}
+    <button class=opt onclick="copyText(this,lawText('${mode}'))">지금 순위와 출처 복사</button>
+    <button class=cta onclick="start(10)">두 학교에 붙었다면 뭘 보고 고를까?</button>`)
+}
+function lawText(mode){
+  return ['로스쿨 입학생 출신 학부 7개교 · '+lawModes[mode],...lawRows(mode).map(r=>r.name+' '+(mode==='change'?signed(r.change):r[mode]+'명')),'입학생 수 기준, 합격률 아님 · 법률저널',...Object.values(lawSources)].join('\n')
+}
+
 function desk(){
-  return '<section class="desk"><h1>숫자로 보는 순위</h1><div class="stories">'+charts.map((c,j)=>
+  return '<section class="desk"><h1>숫자로 보는 순위</h1>'+lawFeature()+'<div class="stories">'+charts.map((c,j)=>
     '<button onclick="reveal('+j+')" class="story"><small>'+c.label+'　'+c.period+'</small><strong>'+c.title+'</strong><span>'+c.scope+'</span><b>1위 맞혀보기</b></button>'
   ).join('')+'</div></section>'
 }
