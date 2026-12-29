@@ -1,0 +1,23 @@
+name: Ranking API check
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/ranking-mvp]
+    paths: ['.github/workflows/ranking-check.yml', 'check_sources.py']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check public sources
+        if: hashFiles('check_sources.py') != ''
+        env:
+          DART: ${{ secrets.DART }}
+          DATA_GO: ${{ secrets.DATA_GO }}
+          KOSIS: ${{ secrets.KOSIS }}
+        run: python3 -I check_sources.py
