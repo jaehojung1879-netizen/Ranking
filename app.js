@@ -10,12 +10,27 @@ const data=[
 ['음식','🍕','피자에 딱 한 가지 토핑만 남긴다면?','페퍼로니|파인애플|불고기|고구마|새우|베이컨','내 돈으로 한 판을 다 먹어도 같은 선택이야?'],
 ['취향','🎤','노래방에서 절대 빠지면 안 되는 곡은?','응급실|가시|좋은 날|여행|질풍가도|붉은 노을','혼자 부를 때도 1위가 같아?']]
 data.forEach(d=>d[3]=d[3].split('|'))
-const m=document.querySelector('main'),art=document.querySelector('template').innerHTML
+const m=document.querySelector('main')
 let saved={},i,a,b,invited=null
 try{for(const [key,v] of Object.entries(JSON.parse(localStorage.rankGak||'{}'))) if(data[key]?.[3] && validBallot(v,data[key][3].length)) saved[Number(key)]=v}catch{}
 function home(cat='전체'){
-m.innerHTML=desk()+art+'<h2>주제 둘러보기</h2><div class=tabs>'+['전체','음식','직장','생활','취향','대학'].map(x=>'<button class="pill '+(cat===x?'on':'')+'" onclick="home(\''+x+'\')">'+x+'</button>').join('')+'</div><div class=grid>'+data.map((d,j)=>!j||cat!=='전체'&&cat!==d[0]?'':'<article><button onclick="start('+j+')"><div class=art style="background:'+['','#ffac88','#a3e8c1','#94ccff','#ffd68a','#ffb1cc','#c0aeff'][1+(j-1)%6]+'"><span>'+d[1]+'</span></div><div class=info><small>'+d[0]+(saved[j]?' · 참여 완료':'')+'</small>'+d[2]+'</div></button></article>').join('')+'</div>'
-document.querySelector('#noodles').innerHTML=[175,192,209,226].map(x=>[17,11].map(w=>'<path d="M'+x+' 56q-12 20 0 37t0 35t-9 33" stroke="'+(w===17?'#191720':'#ffdc56')+'" stroke-width="'+w+'"/>').join('')).join('')
+  m.innerHTML=desk()+`<section id="topics"><div class=row><h2>내가 뽑는 TOP 3</h2><small>친구와 비교하기</small></div>
+  <div class=tabs>${['전체','음식','직장','생활','취향','대학'].map(x=>`<button class="pill ${cat===x?'on':''}" onclick="filterTopic(this)">${x}</button>`).join('')}</div>
+  <div class=choices>${data.map(([category,,title],j)=>`<button data-cat="${category}" onclick="start(${j})"><span>${category}</span>${title}${saved[j]?' ✓':''}</button>`).join('')}</div></section>
+  <footer>순위각　·　통계별 기준일과 출처는 각 순위표에서 확인할 수 있어요.</footer>`
+  scrollTo(0,0)
+}
+function filterTopic(btn){
+  document.querySelectorAll('#topics .pill').forEach(x=>x.classList.toggle('on',x===btn))
+  document.querySelectorAll('[data-cat]').forEach(x=>x.hidden=btn.textContent!=='전체'&&btn.textContent!==x.dataset.cat)
+}
+function lookup(value){
+  const q=value.trim().replace(/\s/g,'')
+  const entries=charts.map((c,j)=>[c.title,'showChart('+j+')',[c.label,c.scope,...c.rows.map(r=>r[0])]])
+  entries.push(['로스쿨 입학생 출신 대학','lawResult()',['대학',...lawSchools.map(r=>r.name)]])
+  data.forEach(([cat,,title,options],j)=>entries.push([title,'start('+j+')',[cat,...options]]))
+  const hits=entries.filter(([title,,tags])=>[title,...tags].join('').replace(/\s/g,'').includes(q))
+  document.querySelector('#matches').innerHTML=!q?'':hits.map(([title,action])=>`<button class=opt onclick="${action}">${title}</button>`).join('')||'<p>일치하는 주제가 없어요. 지역명이나 학교명으로 검색해 보세요.</p>'
 }
 function panel(html){m.innerHTML='<section class=panel><div class=row><button onclick="home()">주제 목록</button><small>순위각</small></div>'+html+'</section>';scrollTo(0,0)}
 function start(j){invited=null;i=j;a=[];b=null;vote()}
