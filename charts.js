@@ -51,12 +51,6 @@ const lawModes = {now:'2026 인원',change:'전년 대비 증감',before:'2025 �
 function lawRows(mode){
   return [...lawSchools].sort((x,y)=>y[mode]-x[mode])
 }
-function lawFeature(){
-  return `<button class="story" style="width:100%;margin-bottom:14px;background:#e6dfff" onclick="lawQuiz()">
-    <small>대학 · 2025–2026학년도 · 법률저널 집계</small>
-    <strong>로스쿨 입학생, 가장 많이 늘어난 출신 대학은?</strong>
-    <span>학부 7개교 비교　·　1위 맞히기</span></button>`
-}
 function lawQuiz(){
   const options=lawSchools.map((r,k)=>({name:r.name,k})).sort((a,b)=>a.name.localeCompare(b.name,'ko'))
   panel(`<small>전국 25개 로스쿨 · 학부 7개교 비교</small>
@@ -95,9 +89,23 @@ function lawText(mode){
 }
 
 function desk(){
-  return '<section class="desk"><h1>숫자로 보는 순위</h1>'+lawFeature()+'<div class="stories">'+charts.map((c,j)=>
-    '<button onclick="reveal('+j+')" class="story"><small>'+c.label+'　'+c.period+'</small><strong>'+c.title+'</strong><span>'+c.scope+'</span><b>1위 맞혀보기</b></button>'
-  ).join('')+'</div></section>'
+  const apt=charts[3]
+  const gap=apt.rows[0][1]-apt.rows[2][1]
+  const stories=[
+    ['대학','로스쿨 입학생, 서울대와 고려대 격차는?','60명 → 15명','2025–26','lawResult()'],
+    ['연봉','평균 급여 1위 시군구는 어디일까?','연 7,014만 원','2023 귀속','reveal(1)'],
+    ['등록금','건동홍·국숭세, 한 학기 등록금 차이','최대 약 23만 원','2025학년도','reveal(2)'],
+    ['부동산','강남 한 평 값이면 강동은 몇 평?','평당가 비교','2025.12','reveal(0)']
+  ]
+  return `<div class="searchbox"><input type=search placeholder="지역, 학교, 관심 주제 검색" aria-label="순위 검색" oninput="lookup(this.value)"><div id=matches></div></div>
+  <section class=lead><div class=copy><b>아파트 실거래가　/　2025. 09</b>
+  <h1>같은 84㎡, 강남과 강동<br><em>${money(gap)}</em> 차이</h1>
+  <p>서울 동남권 3개 구의 매매 중위가<br>국토교통부 · 해제 거래 제외</p>
+  <button onclick="showChart(3)">내 예산으로 비교</button></div>
+  <div class=towers>${apt.rows.map(([n,v,count])=>`<button onclick="showChart(3)" style="--h:${v/apt.rows[0][1]*66}%"><strong>${v/10000}억</strong><div class=tower></div><b>${n}</b><span>${count}건</span></button>`).join('')}</div></section>
+  <div class=columns><section><h2>숫자로 보는 순위</h2>${stories.map(([label,title,value,date,action])=>`<button class=headline onclick="${action}"><span><small>${label}　·　${date}</small>${title}</span><b>${value}</b></button>`).join('')}</section>
+  <section><h2>순위 맞히기</h2><div class=quiz><small>로스쿨　/　2025 → 2026</small><h3>입학생이 가장 많이 늘어난<br>출신 대학은?</h3>
+  <p>비교 대상 7개교 중 1위를 골라보세요.</p><button class=cta onclick="lawQuiz()">도전하기</button></div></section></div>`
 }
 function reveal(j){
   const c=charts[j]
